@@ -99,22 +99,53 @@ def actualizar_marcador():
 actualizar_marcador()
 
 def subir_a():
-    if paleta_a.ycor() < 240:
+    if not pausado and not terminado and paleta_a.ycor() < 240:
         paleta_a.sety(paleta_a.ycor() + 20)
 
 def bajar_a():
-    if paleta_a.ycor() > -240:
+    if not pausado and not terminado and paleta_a.ycor() > -240:
         paleta_a.sety(paleta_a.ycor() - 20)
 
 def subir_b():
-    if paleta_b.ycor() < 240:
+    if not pausado and not terminado and paleta_b.ycor() < 240:
         paleta_b.sety(paleta_b.ycor() + 20)
 
 def bajar_b():
-    if paleta_b.ycor() > -240:
+    if not pausado and not terminado and paleta_b.ycor() > -240:
         paleta_b.sety(paleta_b.ycor() - 20)
 
 jugando = True
+pausado = False
+terminado = False
+mensaje = turtle.Turtle()
+mensaje.hideturtle()
+mensaje.color("white")
+mensaje.penup()
+
+# Cambia el estado del juego sin detener la lectura del teclado.
+def pausar():
+    global pausado
+    if not terminado:
+        pausado = not pausado
+        mensaje.clear()
+        if pausado:
+            mensaje.goto(0, -40)
+            mensaje.write("Pausa - P para continuar", align="center", font=("Arial", 20, "normal"))
+
+# Restablece las posiciones y el marcador para una nueva partida.
+def reiniciar():
+    global puntos_a, puntos_b, dx, dy, pausado, terminado
+    puntos_a = puntos_b = 0
+    dx = rapidez
+    dy = rapidez * 0.8
+    pausado = terminado = False
+    paleta_a.sety(0)
+    paleta_b.sety(0)
+    pelota.goto(0, 0)
+    pelota.showturtle()
+    mensaje.clear()
+    actualizar_marcador()
+
 
 def salir():
     global jugando
@@ -124,18 +155,23 @@ ventana.listen()
 ventana.onkeypress(subir_a, "w")
 ventana.onkeypress(bajar_a, "s")
 ventana.onkeypress(salir, "Escape")
+ventana.onkeypress(pausar, "p")
+ventana.onkeypress(reiniciar, "r")
 
 if modo == 2:
     ventana.onkeypress(subir_b, "Up")
     ventana.onkeypress(bajar_b, "Down")
 
 try:
-    while jugando and puntos_a < 5 and puntos_b < 5:
+    while jugando:
         ventana.update()
         time.sleep(0.01)
 
         if not jugando:
             break
+
+        if pausado or terminado:
+            continue
 
         pelota.setx(pelota.xcor() + dx)
         pelota.sety(pelota.ycor() + dy)
@@ -185,40 +221,21 @@ try:
             dy = rapidez * 0.8 * random.choice([-1, 1])
             actualizar_marcador()
 
-    if jugando:
-        pelota.hideturtle()
+        if puntos_a == 5 or puntos_b == 5:
+            terminado = True
+            pelota.hideturtle()
+            if puntos_a == 5:
+                ganador = "Jugador 1 gana!"
+            elif modo == 1:
+                ganador = "La computadora gana!"
+            else:
+                ganador = "Jugador 2 gana!"
+            mensaje.goto(0, 0)
+            mensaje.write(ganador, align="center", font=("Arial", 28, "bold"))
+            mensaje.goto(0, -50)
+            mensaje.write("R: reiniciar | ESC: salir", align="center", font=("Arial", 14, "normal"))
 
-        if puntos_a == 5:
-            ganador = "Jugador 1 gana!"
-        elif modo == 1:
-            ganador = "La computadora gana!"
-        else:
-            ganador = "Jugador 2 gana!"
-
-        mensaje = turtle.Turtle()
-        mensaje.hideturtle()
-        mensaje.color("white")
-        mensaje.penup()
-        mensaje.goto(0, 0)
-        mensaje.write(
-            ganador,
-            align="center",
-            font=("Arial", 28, "bold")
-        )
-
-        mensaje.goto(0, -50)
-        mensaje.write(
-            "Presiona ESC para salir",
-            align="center",
-            font=("Arial", 14, "normal")
-        )
-
-        ventana.onkeypress(ventana.bye, "Escape")
-        ventana.update()
-        ventana.mainloop()
-
-    else:
-        ventana.bye()
+    ventana.bye()
 
 except turtle.Terminator:
     pass
